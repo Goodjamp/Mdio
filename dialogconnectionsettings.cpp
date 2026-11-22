@@ -18,15 +18,14 @@ void DialogConnectionSettings::getSettingsFromJson()
     ui->cbStopBits->addItems(SwDefSettings::getStopBitListString());
 }
 
-DialogConnectionSettings::DialogConnectionSettings(UiFilingList uiFillingList,
-                                                   UserSettingsList currentSettings,
+DialogConnectionSettings::DialogConnectionSettings(UserSettingsList currentSettings,
                                                    QWidget *parent) :
     QDialog(parent),
     ui(new Ui::DialogConnectionSettings)
 {
     ui->setupUi(this);
 
-    ui->cbPort->addItems(uiFillingList.comList);
+    ui->cbPort->addItems(Communication::getPortsList());
     getSettingsFromJson();
 
     ui->cbPort->setCurrentText(currentSettings.port);
@@ -47,7 +46,18 @@ DialogConnectionSettings::DialogConnectionSettings(UiFilingList uiFillingList,
 
     using ::operator|;
     setWindowFlags(Qt::CustomizeWindowHint | Qt::WindowTitleHint);
+
+    ui->cbPort->installEventFilter(this);
 }
+
+bool DialogConnectionSettings::eventFilter(QObject *watched, QEvent *event) {
+    if (watched == ui->cbPort && event->type() == QEvent::MouseButtonPress) {
+        ui->cbPort->clear();
+        ui->cbPort->addItems(Communication::getPortsList());
+    }
+    return false;
+}
+
 
 void DialogConnectionSettings::leAddressEditFinish()
 {

@@ -775,16 +775,13 @@ bool Mdio::connectWithSettings()
 
 void Mdio::on_pbConnectionSettings_clicked()
 {
-    DialogConnectionSettings::UiFilingList dialoConnectUiFillList;
-    QStringList comList = Communication::getPortsList();
+    auto comList = Communication::getPortsList();
 
-    dialoConnectUiFillList.comList = comList;
     if (comList.contains(lastConnectionUserSettings.port) == false) {
         lastConnectionUserSettings.port = comList.size() > 0 ? comList[0] : "";
     }
 
-    DialogConnectionSettings dialogConnectionSettings(dialoConnectUiFillList,
-                                                      lastConnectionUserSettings);
+    DialogConnectionSettings dialogConnectionSettings(lastConnectionUserSettings);
 
     dialogConnectionSettings.setModal(true);
     connect(&dialogConnectionSettings, &DialogConnectionSettings::applySettings, this, &Mdio::saveConnectionSettings);

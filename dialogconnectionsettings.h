@@ -16,10 +16,6 @@ class DialogConnectionSettings : public QDialog
 
 public:
     typedef struct {
-        QStringList comList;
-    } UiFilingList;
-
-    typedef struct {
         QString port;
         QString br;
         QString parity;
@@ -27,9 +23,9 @@ public:
         QString address;
         QString replyTimeout;
         QString silentInterval;
+        QString monitorPeriod;
     } UserSettingsList;
-    explicit DialogConnectionSettings(UiFilingList uiFillingList,
-                                      UserSettingsList currentSettings,
+    explicit DialogConnectionSettings(UserSettingsList currentSettings,
                                       QWidget *parent = nullptr);
     ~DialogConnectionSettings();
 
@@ -46,6 +42,9 @@ private slots:
 
     void leAddressEditFinish();
     void leAddressEdited(const QString &text);
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 signals:
     void applySettings(UserSettingsList);

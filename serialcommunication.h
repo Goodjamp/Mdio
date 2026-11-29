@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QWidget>
 #include <QtSerialPort/QSerialPort>
+#include <QtSerialPort/QSerialPortInfo>
 
 class SerialCommunication : public QObject
 {
@@ -23,7 +24,15 @@ public:
     explicit SerialCommunication(QObject *parent = nullptr);
     ~SerialCommunication(){};
 
-    static QStringList getPortsList();
+    static QStringList getPortsList() {
+        QStringList portsList;
+
+        foreach(auto port, QSerialPortInfo::availablePorts()) {
+            portsList.push_back(port.portName());
+        }
+        return portsList;
+    }
+
     bool open(QString name, int br, SerialPortParity parity, SerialPortStopBits stopBits);
     bool close();
     bool write(QByteArray &writeData);

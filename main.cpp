@@ -21,7 +21,6 @@ Q_DECLARE_METATYPE(SerialCommunication::SerialPortStopBits);
 Q_DECLARE_METATYPE(Communication::SlaveConfiguration);
 Q_DECLARE_METATYPE(Communication::SlaveState);
 Q_DECLARE_METATYPE(DialogConnectionSettings::UserSettingsList);
-Q_DECLARE_METATYPE(DialogConnectionSettings::UiFilingList);
 Q_DECLARE_METATYPE(Communication::MetaInformation);
 
 int main(int argc, char *argv[])
@@ -57,7 +56,6 @@ int main(int argc, char *argv[])
     qRegisterMetaType<Communication::SlaveConfiguration>("Communication::SlaveConfiguration");
     qRegisterMetaType<Communication::SlaveState>("Communication::SlaveState");
     qRegisterMetaType<DialogConnectionSettings::UserSettingsList>("DialogConnectionSettings::UserSettingsList");
-    qRegisterMetaType<DialogConnectionSettings::UiFilingList>("DialogConnectionSettings::UiFilingList");
     qRegisterMetaType<Communication::MetaInformation>("Communication::MetaInformation");
 
     Mdio w;

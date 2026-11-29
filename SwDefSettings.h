@@ -220,6 +220,11 @@ public:
         return rootObj.find(keyModbus)->toObject().find(keyModbusTimeoutReplyDefaultPc)->toString();
     }
 
+    static QString getModbusMonPeriodDefault()
+    {
+        return rootObj.find(keyModbus)->toObject().find(keyModbusMonPeriod)->toString();
+    }
+
     static QString getTimeoutReplyMinPc()
     {
         return rootObj.find(keyModbus)->toObject().find(keyModbusTimeoutReplyMinPc)->toString();
@@ -420,6 +425,7 @@ private:
     inline static const QString keyModbusTimeoutReplyMinPc = "TimeoutReplyMinPc";
     inline static const QString keyModbusTimeoutReplyMaxPc = "TimeoutReplyMaxPc";
     inline static const QString keyModbusAddressDefault = "AddressDefault";
+    inline static const QString keyModbusMonPeriod = "MonitoringPeriod";
 
     inline static const QString keyTs = "TS";
     inline static const QString keyTsDebounceDefault = "DebounceDefault";

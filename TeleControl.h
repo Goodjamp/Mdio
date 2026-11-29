@@ -89,13 +89,6 @@ private:
     Descriptor descriptor;
 };
 
-
-
-
-
-
-
-
 class TeleControl : public QWidget
 {
     Q_OBJECT

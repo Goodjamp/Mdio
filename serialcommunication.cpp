@@ -1,5 +1,4 @@
 #include "serialcommunication.h"
-#include <QtSerialPort/QSerialPortInfo>
 #include <QList>
 #include <QDebug>
 #include <QMap>
@@ -20,18 +19,6 @@ static QMap<SerialCommunication::SerialPortStopBits, QSerialPort::StopBits> stop
 SerialCommunication::SerialCommunication(QObject *parent) : QObject(parent)
 {
     port = new QSerialPort();
-}
-
-QStringList SerialCommunication::getPortsList()
-{
-    QList<QSerialPortInfo> list;
-    QStringList portsList;
-
-    list = QSerialPortInfo::availablePorts();
-    foreach(QSerialPortInfo port, list) {
-        portsList.push_back(port.portName());
-    }
-    return portsList;
 }
 
 bool SerialCommunication::open(QString name, int br, SerialPortParity parity, SerialPortStopBits stopBits)

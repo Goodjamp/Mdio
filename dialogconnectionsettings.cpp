@@ -18,15 +18,14 @@ void DialogConnectionSettings::getSettingsFromJson()
     ui->cbStopBits->addItems(SwDefSettings::getStopBitListString());
 }
 
-DialogConnectionSettings::DialogConnectionSettings(UiFilingList uiFillingList,
-                                                   UserSettingsList currentSettings,
+DialogConnectionSettings::DialogConnectionSettings(UserSettingsList currentSettings,
                                                    QWidget *parent) :
     QDialog(parent),
     ui(new Ui::DialogConnectionSettings)
 {
     ui->setupUi(this);
 
-    ui->cbPort->addItems(uiFillingList.comList);
+    ui->cbPort->addItems(Communication::getPortsList());
     getSettingsFromJson();
 
     ui->cbPort->setCurrentText(currentSettings.port);
@@ -36,18 +35,31 @@ DialogConnectionSettings::DialogConnectionSettings(UiFilingList uiFillingList,
     ui->leAddress->setText(currentSettings.address);
     ui->leSilentInterval->setText(currentSettings.silentInterval);
     ui->leReplyTimeout->setText(currentSettings.replyTimeout);
+    ui->leMonPeriod->setText(currentSettings.monitorPeriod);
 
     setWindowTitle("Параметри з'єднання з ПК");
     ui->leAddress->setValidator(new QRegularExpressionValidator((QRegularExpression)"\\d{1,3}", this));
     ui->leSilentInterval->setValidator(new QRegularExpressionValidator((QRegularExpression)"\\d{1,3}", this));
     ui->leReplyTimeout->setValidator(new QRegularExpressionValidator((QRegularExpression)"\\d{1,4}", this));
+    ui->leMonPeriod->setValidator(new QRegularExpressionValidator((QRegularExpression)"\\d{1,4}", this));
 
     connect(ui->leAddress, &QLineEdit::editingFinished, this, &DialogConnectionSettings::leAddressEditFinish);
     connect(ui->leAddress, &QLineEdit::textEdited, this, &DialogConnectionSettings::leAddressEdited);
 
     using ::operator|;
     setWindowFlags(Qt::CustomizeWindowHint | Qt::WindowTitleHint);
+
+    ui->cbPort->installEventFilter(this);
 }
+
+bool DialogConnectionSettings::eventFilter(QObject *watched, QEvent *event) {
+    if (watched == ui->cbPort && event->type() == QEvent::MouseButtonPress) {
+        ui->cbPort->clear();
+        ui->cbPort->addItems(Communication::getPortsList());
+    }
+    return false;
+}
+
 
 void DialogConnectionSettings::leAddressEditFinish()
 {
@@ -128,6 +140,7 @@ void DialogConnectionSettings::on_pbApply_clicked()
         currentSettings.address = ui->leAddress->text();
         currentSettings.replyTimeout = ui->leReplyTimeout->text();
         currentSettings.silentInterval = ui->leSilentInterval->text();
+        currentSettings.monitorPeriod = ui->leMonPeriod->text();
 
         emit applySettings(currentSettings);
 
@@ -148,4 +161,6 @@ void DialogConnectionSettings::on_byDefault_clicked()
     ui->leAddress->setText(SwDefSettings::getAddressDefault());
     ui->leSilentInterval->setText(SwDefSettings::getSilentIntervalDefaultPc());
     ui->leReplyTimeout->setText(SwDefSettings::getTimeoutReplyDefaultPc());
+    ui->leReplyTimeout->setText(SwDefSettings::getTimeoutReplyDefaultPc());
+    ui->leMonPeriod->setText(SwDefSettings::getModbusMonPeriodDefault());
 }

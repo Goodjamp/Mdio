@@ -32,7 +32,6 @@ QT_END_NAMESPACE
 
 #define COMMUNICATION_COMPLETE_TIMEOUTE    2000
 #define OPEN_PORT_TIMEOUTE                 6000
-#define READ_SLAVE_STATE_PERIOD_MS         1000
 
 #define VALUE_IN_RANGE(value, min, max)    (((value) >= (min)) && ((value) <= (max)))
 
@@ -210,6 +209,7 @@ private:
     int connectSlaveAddress;
     int connectSilentInterval;
     int connectReplyTimeout;
+    int monitoringPeriod;
 
     /*
      * Slave meta information

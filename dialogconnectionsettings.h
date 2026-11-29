@@ -23,6 +23,7 @@ public:
         QString address;
         QString replyTimeout;
         QString silentInterval;
+        QString monitorPeriod;
     } UserSettingsList;
     explicit DialogConnectionSettings(UserSettingsList currentSettings,
                                       QWidget *parent = nullptr);

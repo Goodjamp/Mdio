@@ -42,6 +42,7 @@ void Mdio::getDefaultPcConnectionSettings()
     lastConnectionUserSettings.replyTimeout = SwDefSettings::getTimeoutReplyDefaultPc();
     lastConnectionUserSettings.silentInterval = SwDefSettings::getSilentIntervalDefaultPc();
     lastConnectionUserSettings.port = "";
+    lastConnectionUserSettings.monitorPeriod =  SwDefSettings::getModbusMonPeriodDefault();
 }
 
 /*
@@ -368,7 +369,7 @@ Mdio::Mdio(QWidget *parent)
     commmunicationThread = new QThread();
     communicaiton = new Communication();
     readStateTimer = new QTimer();
-    readStateTimer->setInterval(READ_SLAVE_STATE_PERIOD_MS);
+    readStateTimer->setInterval(SwDefSettings::getModbusMonPeriodDefault().toInt());
 
     connect(readStateTimer, &QTimer::timeout, this, &Mdio::readSlaveState);
 
@@ -560,6 +561,7 @@ void Mdio::saveConnectionSettings(DialogConnectionSettings::UserSettingsList con
     connectSlaveAddress = connectionSettings.address.toInt();
     connectSilentInterval = connectionSettings.silentInterval.toInt();
     connectReplyTimeout = connectionSettings.replyTimeout.toInt();
+    monitoringPeriod =  connectionSettings.monitorPeriod.toInt();
 
     /*
      * Caching user settings for the nex DialogConnectSettings calling
@@ -748,6 +750,7 @@ bool Mdio::connectWithSettings()
     updateUiCommunicationStatisticStr();
     if (connectDeviceVersionMajor < DEV_MAJOR_VER_MIN) {
         errorMessage("", "Версія ПЗ пристрою не підтримується.\n");
+        qDebug()<<"FW Version ERROR !! MAJOR: " << DEV_MAJOR_VER_MIN;
         return false;
     }
     /*
@@ -755,6 +758,7 @@ bool Mdio::connectWithSettings()
      */
     stateRequestCnt = 0;
     stateReplyCnt = 0;
+    readStateTimer->setInterval(monitoringPeriod);
     readStateTimer->start();
 
     isSlaveConnect = true;

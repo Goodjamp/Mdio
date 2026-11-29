@@ -35,11 +35,13 @@ DialogConnectionSettings::DialogConnectionSettings(UserSettingsList currentSetti
     ui->leAddress->setText(currentSettings.address);
     ui->leSilentInterval->setText(currentSettings.silentInterval);
     ui->leReplyTimeout->setText(currentSettings.replyTimeout);
+    ui->leMonPeriod->setText(currentSettings.monitorPeriod);
 
     setWindowTitle("Параметри з'єднання з ПК");
     ui->leAddress->setValidator(new QRegularExpressionValidator((QRegularExpression)"\\d{1,3}", this));
     ui->leSilentInterval->setValidator(new QRegularExpressionValidator((QRegularExpression)"\\d{1,3}", this));
     ui->leReplyTimeout->setValidator(new QRegularExpressionValidator((QRegularExpression)"\\d{1,4}", this));
+    ui->leMonPeriod->setValidator(new QRegularExpressionValidator((QRegularExpression)"\\d{1,4}", this));
 
     connect(ui->leAddress, &QLineEdit::editingFinished, this, &DialogConnectionSettings::leAddressEditFinish);
     connect(ui->leAddress, &QLineEdit::textEdited, this, &DialogConnectionSettings::leAddressEdited);
@@ -138,6 +140,7 @@ void DialogConnectionSettings::on_pbApply_clicked()
         currentSettings.address = ui->leAddress->text();
         currentSettings.replyTimeout = ui->leReplyTimeout->text();
         currentSettings.silentInterval = ui->leSilentInterval->text();
+        currentSettings.monitorPeriod = ui->leMonPeriod->text();
 
         emit applySettings(currentSettings);
 
@@ -158,4 +161,6 @@ void DialogConnectionSettings::on_byDefault_clicked()
     ui->leAddress->setText(SwDefSettings::getAddressDefault());
     ui->leSilentInterval->setText(SwDefSettings::getSilentIntervalDefaultPc());
     ui->leReplyTimeout->setText(SwDefSettings::getTimeoutReplyDefaultPc());
+    ui->leReplyTimeout->setText(SwDefSettings::getTimeoutReplyDefaultPc());
+    ui->leMonPeriod->setText(SwDefSettings::getModbusMonPeriodDefault());
 }

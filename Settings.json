@@ -82,7 +82,8 @@
         "TimeoutReplyDefaultPc": "500",
         "TimeoutReplyMinPc": "0",
         "TimeoutReplyMaxPc": "1000",
-        "AddressDefault": "1"
+        "AddressDefault": "1",
+        "MonitoringPeriod": "1200"
     },
     "TS":
     {

@@ -55,7 +55,16 @@ DialogConnectionSettings::DialogConnectionSettings(UserSettingsList currentSetti
 bool DialogConnectionSettings::eventFilter(QObject *watched, QEvent *event) {
     if (watched == ui->cbPort && event->type() == QEvent::MouseButtonPress) {
         ui->cbPort->clear();
-        ui->cbPort->addItems(Communication::getPortsList());
+
+        QStringList ports = Communication::getPortsList();
+
+        std::sort(ports.begin(), ports.end(),
+                  [](const QString &a, const QString &b)
+                  {
+                      return a.mid(3).toInt() < b.mid(3).toInt();
+                  });
+
+        ui->cbPort->addItems(ports);
     }
     return false;
 }

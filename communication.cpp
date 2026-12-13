@@ -5,6 +5,7 @@
 void Communication::startCommunication(void)
 {
     modbus = new ModbusRtuMaster();
+    connect(modbus, &ModbusRtuMaster::rxExeption, this, &Communication::mbRxExeption);
 }
 
 void Communication::connectSlaveSlot(std::function<void(bool result)> cb,
@@ -27,6 +28,7 @@ void Communication::connectSlaveSlot(std::function<void(bool result)> cb,
 void Communication::disconnectSlaveSlot()
 {
     modbus->close();
+    modbus->clearRxExeptionCnt();
 }
 
 void Communication::writeConfigurationSlot(std::function<void(bool result)> cb,

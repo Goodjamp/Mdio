@@ -80,7 +80,6 @@ private:
     void updateUiConnectionStatusStr(void);
     void updateUiDeviceMetaInfStr(void);
     void updateUiCommunicationStatisticStr(void);
-    void updateUiRxExeptionCnt(void);
     bool updateUiConfiguration(void);
     void errorMessage(QString headr, QString detailed);
     bool processingCommunicatitonResult(QString headr, QString detailed, bool openPort);
@@ -166,6 +165,8 @@ private slots:
 
     void on_leOffVal_editingFinished();
 
+    void mbRxExepetion(int exeptionCnt);
+
 private:
     signals:
     void updateUiStateSignal(bool result, Communication::SlaveState state);
@@ -193,8 +194,8 @@ private:
     QVector<QVBoxLayout *> teleSignalStatusBinaryLayoutList;
     QToolTip *debounceToolTip;
     QMap<int, bool> teleControlType;
-    int stateRequestCnt;
-    int stateReplyCnt;
+    int stateRequestCnt = 0;
+    int stateReplyCnt = 0;
     bool needConnectSlave;
     bool isSlaveConnect;
     bool allowMonitoring;

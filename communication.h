@@ -166,7 +166,6 @@ public:
     ~Communication(){}
 
     int getRxExeptionCnt() {return modbus->getRxExeptionCnt();};
-    void clearRxExeptionCnt() {modbus->clearRxExeptionCnt();};
 public:
     typedef enum {
         TELECONTROL_STATE_ON,
@@ -278,6 +277,8 @@ public slots:
     void setTeleControlPulsSlot(std::function<void(bool result)> cb,
                                 int slaveAddress, unsigned int val, bool fun5);
     void setTeleControlValues(unsigned int valOnIn, unsigned int valOffIn);
+signals:
+    void mbRxExeption(int exeption);
 };
 
 #endif // B_H

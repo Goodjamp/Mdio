@@ -52,6 +52,8 @@ public:
         MB_REPLY_ERROR = -8,
     } MbStatus;
 
+signals:
+    void rxExeption(int exeptionCnt);
 private:
 
     typedef enum {
@@ -172,7 +174,10 @@ public:
                                 uint16_t coilsNumber, QVector<bool> &coilState); // F_15
 
     int getRxExeptionCnt() {return rxExeptionCnt;};
-    void clearRxExeptionCnt() {rxExeptionCnt = 0;};
+    void clearRxExeptionCnt() {
+        rxExeptionCnt = 0;
+        emit rxExeption(rxExeptionCnt);
+    };
 };
 
 #endif // MODBUSRTUMASTER_H

@@ -105,6 +105,7 @@ ModbusRtuMaster::MbStatus ModbusRtuMaster::receiveReply(QByteArray *rxData, int 
          */
         if (rxData->at(MB_FUNCTION_CODE_POS) == static_cast<char>(MB_EXCEPTION_CODE(function))) {
             rxExeptionCnt++;
+            emit rxExeption(rxExeptionCnt);
             return MB_RX_EXEPTION;
         } else {
             return MB_FUNCTION_ERROR;

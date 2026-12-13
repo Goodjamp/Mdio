@@ -392,6 +392,7 @@ Mdio::Mdio(QWidget *parent)
     connect(this, &Mdio::setTeleControl, communicaiton, &Communication::setTeleControlSlot);
     connect(this, &Mdio::setTeleControlPuls, communicaiton, &Communication::setTeleControlPulsSlot);
     connect(this, &Mdio::tcOnOffUpdated, communicaiton, &Communication::setTeleControlValues);
+    connect(communicaiton, &Communication::mbRxExeption, this, &Mdio::mbRxExepetion);
 
     /*
      * Add slots to processing tele control commands
@@ -745,8 +746,6 @@ bool Mdio::connectWithSettings()
         emit disconnectSlave();
         return false;
     }
-    communicaiton->clearRxExeptionCnt();
-    updateUiRxExeptionCnt();
     updateUiCommunicationStatisticStr();
     if (connectDeviceVersionMajor < DEV_MAJOR_VER_MIN) {
         errorMessage("", "Версія ПЗ пристрою не підтримується.\n");
@@ -938,9 +937,10 @@ void Mdio::updateUiCommunicationStatisticStr(void)
     ui->lCommunicationStatistic->setText(QString::number(stateRequestCnt) + "/" + QString::number(stateReplyCnt));
 }
 
-void Mdio::updateUiRxExeptionCnt(void)
+void Mdio::mbRxExepetion(int exeptionCnt)
 {
-    ui->lRxExeptionStatistic->setText(QString::number(communicaiton->getRxExeptionCnt()));
+    ui->lRxExeptionStatistic->setText(QString::number(exeptionCnt));
+    ui->pbRxExeptionStatus->setChecked(true);
 }
 
 void Mdio::updateUiStateSlot(bool result, Communication::SlaveState state)
@@ -1009,7 +1009,7 @@ void Mdio::updateUiStateSlot(bool result, Communication::SlaveState state)
          * Update blinker
          */
         ui->pbConnectionStatus->setChecked(true);
-
+        ui->pbRxExeptionStatus->setChecked(false);
         /*
          * Update communicaiotn statistic indication
          */
@@ -1025,6 +1025,9 @@ void Mdio::readSlaveState(void)
     emit readState(CB_WRAP_2(Mdio, readStateResult), connectSlaveAddress);
     stateRequestCnt++;
     updateUiCommunicationStatisticStr();
+    /*
+     * Update blinker
+     */
     ui->pbConnectionStatus->setChecked(false);
 }
 
@@ -1297,4 +1300,3 @@ void Mdio::on_leOffVal_editingFinished()
     }
     emit tcOnOffUpdated(valOn, valOff);
 }
-

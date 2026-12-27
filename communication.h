@@ -1,6 +1,7 @@
 #ifndef B_H
 #define B_H
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QDebug>
 #include <QThread>
@@ -162,10 +163,30 @@ public:
                 tcDescription.insert(tcItem.id, descriptor);
             }
         }
+         mobusExectTimer.invalidate();
     };
     ~Communication(){}
 
     int getRxExeptionCnt() {return modbus->getRxExeptionCnt();};
+
+private:
+    template<typename FUN>
+    ModbusRtuMaster::MbStatus modbusExec(FUN&& fun) {
+        if (mobusExectTimer.isValid()) {
+            while (mobusExectTimer.elapsed() < silentInterval) {
+                QThread::msleep(1);
+            }
+        }
+        ModbusRtuMaster::MbStatus res = fun();
+        if (res == ModbusRtuMaster::MB_RX_EXEPTION
+            || res == ModbusRtuMaster::MB_OK) {
+            mobusExectTimer.start();
+        } else {
+            mobusExectTimer.invalidate();
+        }
+        return res;
+    }
+
 public:
     typedef enum {
         TELECONTROL_STATE_ON,
@@ -221,6 +242,7 @@ public:
     } MetaInformation;
 
 private:
+    QElapsedTimer mobusExectTimer;
     QThread *communicationThread;
     ModbusRtuMaster *modbus;
     struct TcDescriptor {
@@ -230,6 +252,7 @@ private:
     QMap<int, TcDescriptor> tcDescription;
     unsigned int valOn;
     unsigned int valOff;
+    int silentInterval;
 
     /*
      * The constructor of const non-POD members called
@@ -252,7 +275,10 @@ public slots:
      * The startCommunication slot is used to init the variable on the context of dedicated
      * thread on the moment of start thread
      */
-    void startCommunication(void);
+    void startCommunication(void) {
+        modbus = new ModbusRtuMaster();
+        connect(modbus, &ModbusRtuMaster::rxExeption, this, &Communication::mbRxExeption);
+    }
 
     /*
      * The groupe of slots to comunicate with device
@@ -261,7 +287,7 @@ public slots:
                           QString port, int baudRate,
                           SerialCommunication::SerialPortParity parity,
                           SerialCommunication::SerialPortStopBits stopBits,
-                          int readReplyTimeoute);
+                          int readReplyTimeoute, int silentInterval);
     void disconnectSlaveSlot(void);
     void writeConfigurationSlot(std::function<void(bool result)> cb,
                                 int slaveAddress, SlaveConfiguration configuration);
@@ -276,7 +302,11 @@ public slots:
     void setTeleControlSlot(std::function<void(bool result)> cb, int id, int slaveAddress, bool fun5);
     void setTeleControlPulsSlot(std::function<void(bool result)> cb,
                                 int slaveAddress, unsigned int val, bool fun5);
-    void setTeleControlValues(unsigned int valOnIn, unsigned int valOffIn);
+    void setTeleControlValues(unsigned int valOnIn, unsigned int valOffIn) {
+        valOn = valOnIn;
+        valOff = valOffIn;
+    }
+
 signals:
     void mbRxExeption(int exeption);
 };

@@ -410,6 +410,7 @@ Mdio::Mdio(QWidget *parent)
      * immidiatly after start thread.
      */
     connect(commmunicationThread, &QThread::started, communicaiton, &Communication::startCommunication);
+
     /*
      * connect(worker, finished, thread, quit);
      * connect(worker, finished, worker, deleteLater);
@@ -727,7 +728,7 @@ bool Mdio::connectWithSettings()
                       connectBr,
                       connectParity,
                       connectStopBits,
-                      connectReplyTimeout + connectSilentInterval);
+                      connectReplyTimeout, connectSilentInterval);
     /*
      * Waite to complete connection
      */
@@ -749,7 +750,9 @@ bool Mdio::connectWithSettings()
     updateUiCommunicationStatisticStr();
     if (connectDeviceVersionMajor < DEV_MAJOR_VER_MIN) {
         errorMessage("", "Версія ПЗ пристрою не підтримується.\n");
-        qDebug()<<"FW Version ERROR !! MAJOR: " << DEV_MAJOR_VER_MIN;
+        qDebug()<<"FW Version ERROR !! min MAJOR expected: "<<DEV_MAJOR_VER_MIN
+                 << "current MAJOR:"<< connectDeviceVersionMajor
+                 << "current MINOR:"<< connectDeviceVersionMinor;
         return false;
     }
     /*
@@ -945,83 +948,84 @@ void Mdio::mbRxExepetion(int exeptionCnt)
 
 void Mdio::updateUiStateSlot(bool result, Communication::SlaveState state)
 {
-    if (result == true && allowMonitoring) {
-
-        /*
-         * Update Tele signalisation and status indication
-         */
-        Toogle::ToogleState pollingType = tsPollingSwitcher->getState();
-        for (uint32_t k = 0; k < TELESIGNAL_NUMBERS; k++) {
-            if (state.error220 == false) {
-                tsStatus[k]->setStatus((pollingType == Toogle::TOOGLE_STATE_OFF
-                                        ? state.signalisation[k]
-                                        : state.signalisationBinary[k])
-                                        ? TsStatus::TS_OK_ON : TsStatus::TS_OK_OFF);
-            } else {
-                tsStatus[k]->setStatus(TsStatus::TS_ERROR);
-            }
-
+    if (allowMonitoring) {
+        readStateTimer->start();
+    }
+    if (!(result && allowMonitoring)) {
+        return;
+    }
+    /*
+     * Update Tele signalisation and status indication
+     */
+    Toogle::ToogleState pollingType = tsPollingSwitcher->getState();
+    for (uint32_t k = 0; k < TELESIGNAL_NUMBERS; k++) {
+        if (state.error220 == false) {
+            tsStatus[k]->setStatus((pollingType == Toogle::TOOGLE_STATE_OFF
+                                    ? state.signalisation[k]
+                                    : state.signalisationBinary[k])
+                                    ? TsStatus::TS_OK_ON : TsStatus::TS_OK_OFF);
+        } else {
+            tsStatus[k]->setStatus(TsStatus::TS_ERROR);
         }
-
-        ui->lRcAdcOffVal->setText(QString::number(state.resRcAdcOff));
-        ui->lRcAdcOnVal->setText(QString::number(state.resRcAdcOn));
-        errorPanel->setErrorState(0, state.error220);
-        errorPanel->setErrorState(1, state.error24V);
-        errorPanel->setErrorState(2, state.errorEeprom);
-        errorPanel->setErrorState(3, state.errorEepromClear);
-        errorPanel->setErrorState(4, state.errorRelayError);
-        errorPanel->setErrorState(5, state.errorRcAux);
-        errorPanel->setErrorState(6, state.errorRcAuxShort);
-
-        /*
-         * Update Tele control indication
-         */
-        const uint16_t tcOnVal = ui->leOnVal->text().toUInt(nullptr, 16);
-        const uint16_t tcOffVal = ui->leOffVal->text().toUInt(nullptr, 16);
-
-        for (auto controlState = state.control.cbegin();
-             controlState != state.control.cend(); ++controlState) {
-            const auto id = controlState.key();
-
-            const auto controlItem = std::find_if(
-                tcMonitorList.cbegin(), tcMonitorList.cend(),
-                [id](const auto &tcItem) {
-                    return tcItem->containId(id);
-                });
-
-            if (controlItem == tcMonitorList.cend()) {
-                continue;
-            }
-
-            TeleControlItem::ControlState state = TeleControlItem::STATE_UNDEFINED;
-            const auto value = controlState.value();
-            if (value == tcOnVal) {
-                state = TeleControlItem::STATE_ON;
-            } else if (value == tcOffVal) {
-                state = TeleControlItem::STATE_OFF;
-            } else if (value == 0xFFFF) {
-                state = TeleControlItem::STATE_RELEASED;
-            }
-            (*controlItem)->setState(id, state);
-        }
-
-        /*
-         * Update blinker
-         */
-        ui->pbConnectionStatus->setChecked(true);
-        ui->pbRxExeptionStatus->setChecked(false);
-        /*
-         * Update communicaiotn statistic indication
-         */
-        stateReplyCnt++;
-        updateUiCommunicationStatisticStr();
-
 
     }
+
+    ui->lRcAdcOffVal->setText(QString::number(state.resRcAdcOff));
+    ui->lRcAdcOnVal->setText(QString::number(state.resRcAdcOn));
+    errorPanel->setErrorState(0, state.error220);
+    errorPanel->setErrorState(1, state.error24V);
+    errorPanel->setErrorState(2, state.errorEeprom);
+    errorPanel->setErrorState(3, state.errorEepromClear);
+    errorPanel->setErrorState(4, state.errorRelayError);
+    errorPanel->setErrorState(5, state.errorRcAux);
+    errorPanel->setErrorState(6, state.errorRcAuxShort);
+
+    /*
+     * Update Tele control indication
+     */
+    const uint16_t tcOnVal = ui->leOnVal->text().toUInt(nullptr, 16);
+    const uint16_t tcOffVal = ui->leOffVal->text().toUInt(nullptr, 16);
+    for (auto controlState = state.control.cbegin();
+         controlState != state.control.cend(); ++controlState) {
+        const auto id = controlState.key();
+
+        const auto controlItem = std::find_if(
+            tcMonitorList.cbegin(), tcMonitorList.cend(),
+            [id](const auto &tcItem) {
+                return tcItem->containId(id);
+            });
+
+        if (controlItem == tcMonitorList.cend()) {
+            continue;
+        }
+
+        TeleControlItem::ControlState state = TeleControlItem::STATE_UNDEFINED;
+        const auto value = controlState.value();
+        if (value == tcOnVal) {
+            state = TeleControlItem::STATE_ON;
+        } else if (value == tcOffVal) {
+            state = TeleControlItem::STATE_OFF;
+        } else if (value == 0xFFFF) {
+            state = TeleControlItem::STATE_RELEASED;
+        }
+        (*controlItem)->setState(id, state);
+    }
+
+    /*
+     * Update blinker
+     */
+    ui->pbConnectionStatus->setChecked(true);
+    ui->pbRxExeptionStatus->setChecked(false);
+    /*
+     * Update communicaiotn statistic indication
+     */
+    stateReplyCnt++;
+    updateUiCommunicationStatisticStr();
 }
 
 void Mdio::readSlaveState(void)
 {
+    readStateTimer->stop();
     emit readState(CB_WRAP_2(Mdio, readStateResult), connectSlaveAddress);
     stateRequestCnt++;
     updateUiCommunicationStatisticStr();

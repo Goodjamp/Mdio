@@ -79,11 +79,11 @@
         "SilentIntervalDefaultPc": "10",
         "SilentIntervalMinPc": "0",
         "SilentIntervalMaxPc": "100",
-        "TimeoutReplyDefaultPc": "500",
-        "TimeoutReplyMinPc": "0",
-        "TimeoutReplyMaxPc": "1000",
+        "TimeoutReplyDefaultPc": "200",
+        "TimeoutReplyMinPc": "100",
+        "TimeoutReplyMaxPc": "3000",
         "AddressDefault": "1",
-        "MonitoringPeriod": "1200"
+        "MonitoringPeriod": "1000"
     },
     "TS":
     {

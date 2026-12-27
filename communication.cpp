@@ -2,17 +2,11 @@
 #include "communication.h"
 #include "uidescription.h"
 
-void Communication::startCommunication(void)
-{
-    modbus = new ModbusRtuMaster();
-    connect(modbus, &ModbusRtuMaster::rxExeption, this, &Communication::mbRxExeption);
-}
-
 void Communication::connectSlaveSlot(std::function<void(bool result)> cb,
                                      QString port, int baudRate,
                                      SerialCommunication::SerialPortParity parity,
                                      SerialCommunication::SerialPortStopBits stopBits,
-                                     int readReplyTimeoute)
+                                     int readReplyTimeoute, int silentIntervalIn)
 {
     /*
      * Try open port
@@ -22,6 +16,8 @@ void Communication::connectSlaveSlot(std::function<void(bool result)> cb,
         return;
     }
     modbus->setReadReplyTimeout(readReplyTimeoute);
+    silentInterval = silentIntervalIn;
+    mobusExectTimer.invalidate();
     CALL_CB(cb, true);
 }
 
@@ -96,7 +92,7 @@ void Communication::writeConfigurationSlot(std::function<void(bool result)> cb,
         configReg[ADDR_REG_TC_ON_VALUE - baseConfReg] = configuration.control.onVal;
         configReg[ADDR_REG_TC_OFF_VALUE - baseConfReg] = configuration.control.offVal;
 
-        result = modbus->presetMultipleRegister(slaveAddress, baseConfReg, configReg);
+        result = modbusExec([&](){return modbus->presetMultipleRegister(slaveAddress, baseConfReg, configReg);});
         if (result == ModbusRtuMaster::MB_OK) {
             resultWriteConfiguration = true;
         } else {
@@ -126,7 +122,7 @@ void Communication::readConfigurationSlot(std::function<void(bool result, SlaveC
      */
     baseConfReg = ADDR_REG_DATE_CONFIGURATION;
     registersNumbers = ADDR_REG_TC_OFF_VALUE - baseConfReg + 1;
-    result = modbus->readHoldingRegisters(slaveAddress, baseConfReg, registersNumbers, configReg);
+    result = modbusExec([&](){return modbus->readHoldingRegisters(slaveAddress, baseConfReg, registersNumbers, configReg);});
     if (result == ModbusRtuMaster::MB_OK) {
         /*
          * Deserialiase configuration date
@@ -201,7 +197,7 @@ void Communication::readMetaInformationSlot(std::function<void(bool result, Meta
     baseReg = ADDR_REG_VERSION_FW;
     registersNumbers = ADDR_REG_DATE_CONFIGURATION - baseReg + 1;
 
-    result = modbus->readHoldingRegisters(slaveAddress, baseReg, registersNumbers, readData);
+    result = modbusExec([&](){return modbus->readHoldingRegisters(slaveAddress, baseReg, registersNumbers, readData);});
 
     if (result != ModbusRtuMaster::MB_OK) {
         qDebug()<<"Error readMetaInformationSlot: "<<modbus->getStatusString(result);
@@ -222,7 +218,7 @@ void Communication::reloadSlot(std::function<void(bool result)> cb,
     QVector<uint16_t> registersList= {RESET_MAGIC_NUMBER};
     ModbusRtuMaster::MbStatus result;
 
-    result = modbus->presetMultipleRegister(slaveAddress, ADDR_REG_RESET, registersList);
+    result = modbusExec([&](){return modbus->presetMultipleRegister(slaveAddress, ADDR_REG_RESET, registersList);});
 
     if (result == ModbusRtuMaster::MB_OK) {
         CALL_CB(cb, true);
@@ -244,7 +240,7 @@ void Communication::readStateSlot(std::function<void(bool result, SlaveState sta
     uint16_t baseCoilAddress = ADDR_COIL_220_V_ERROR;
     uint16_t readCoilsNumber = ADDR_COIL_RC_AUX_SHORT_ERROR - baseCoilAddress + 1;
     QVector<bool> status;
-    result = modbus->readDiscreteInputs(slaveAddress, baseCoilAddress, readCoilsNumber, status);
+    result = modbusExec([&](){return modbus->readDiscreteInputs(slaveAddress, baseCoilAddress, readCoilsNumber, status);});
     if (result != ModbusRtuMaster::MB_OK) {
         CALL_CB(cb, false, state);
         qDebug()<<"Error readStateSlot read globalStatusReg: "<<modbus->getStatusString(result);
@@ -269,7 +265,11 @@ void Communication::readStateSlot(std::function<void(bool result, SlaveState sta
         QVector<bool> teleSignalStatusBin;
         baseCoilAddress = ADDR_COIL_TC_1;
         readCoilsNumber = ADDR_COIL_TC_4 - baseCoilAddress + 1;
-        result = modbus->readDiscreteInputs(slaveAddress, baseCoilAddress, readCoilsNumber, teleSignalStatusBin);
+        result = modbusExec([&](){return modbus->readDiscreteInputs(slaveAddress,
+                                                                    baseCoilAddress,
+                                                                    readCoilsNumber,
+                                                                      teleSignalStatusBin);
+        });
         if (result != ModbusRtuMaster::MB_OK) {
             CALL_CB(cb, false, state);
             qDebug()<<"Error readStateSlot read read signals: "<<modbus->getStatusString(result);
@@ -283,7 +283,11 @@ void Communication::readStateSlot(std::function<void(bool result, SlaveState sta
          * Read tele signal status from binary register
          */
         QVector<uint16_t> teleSignalStatusRegister;
-        result = modbus->readHoldingRegisters(slaveAddress, ADDR_REG_TS_BINARY_STATE, 1, teleSignalStatusRegister);
+        result = modbusExec([&](){return modbus->readHoldingRegisters(slaveAddress,
+                                                                      ADDR_REG_TS_BINARY_STATE,
+                                                                      1,
+                                                                      teleSignalStatusRegister);
+        });
         if (result != ModbusRtuMaster::MB_OK) {
             CALL_CB(cb, false, state);
             qDebug()<<"Error readStateSlot read read signals: "<<modbus->getStatusString(result);
@@ -311,11 +315,11 @@ void Communication::readStateSlot(std::function<void(bool result, SlaveState sta
 
     QVector<uint16_t> teleControlVal;
 
-    result = modbus->readInputRegisters(
-        slaveAddress,
-        tcStartAddress,
-        tcStopAddress - tcStartAddress + 1,
-        teleControlVal);
+    result = modbusExec([&](){return modbus->readInputRegisters(slaveAddress,
+                                                                tcStartAddress,
+                                                                tcStopAddress - tcStartAddress + 1,
+                                                                teleControlVal);
+    });
 
     if (result != ModbusRtuMaster::MB_OK) {
         CALL_CB(cb, false, state);
@@ -340,7 +344,11 @@ void Communication::readStateSlot(std::function<void(bool result, SlaveState sta
      * Read RC ADC results
      */
     QVector<uint16_t> resAdc;
-    result = modbus->readInputRegisters(slaveAddress, ADDR_RC_ADC_OFF, 2, resAdc);
+    result = modbusExec([&](){return modbus->readInputRegisters(slaveAddress,
+                                                                ADDR_RC_ADC_OFF,
+                                                                2,
+                                                                resAdc);
+    });
     if (result != ModbusRtuMaster::MB_OK) {
         CALL_CB(cb, false, state);
         qDebug()<<"Error readStateSlot read RC ADC resultsl: "<<modbus->getStatusString(result);
@@ -357,8 +365,8 @@ void Communication::setTeleControlSlot(std::function<void(bool result)> cb, int 
 {
     int address = tcDescription.value(id).address;
     int val = tcDescription.value(id).isTcOn ? valOn : valOff;
-    ModbusRtuMaster::MbStatus result = fun5 ? modbus->forceSingleCoil(slaveAddress, address, val)
-                 : modbus->presetSingleRegister(slaveAddress, address, val);
+    ModbusRtuMaster::MbStatus result = fun5 ? modbusExec([&](){return modbus->forceSingleCoil(slaveAddress, address, val);})
+                                            : modbusExec([&](){return modbus->presetSingleRegister(slaveAddress, address, val);});
     if (result != ModbusRtuMaster::MB_OK) {
         qDebug()<<"Error setTeleControlSlot reply: "<<modbus->getStatusString(result);
     }
@@ -372,16 +380,10 @@ void Communication::setTeleControlPulsSlot(std::function<void(bool result)> cb,
     ModbusRtuMaster::MbStatus result;
 
     result = fun5
-             ? modbus->forceSingleCoil(slaveAddress, ADDR_REG_TELE_CONTROL_1,  (uint16_t)(0xFFFF & val))
-             : modbus->presetSingleRegister(slaveAddress, ADDR_REG_TELE_CONTROL_1, (uint16_t)(0xFFFF & val));
+             ? modbusExec([&](){return modbus->forceSingleCoil(slaveAddress, ADDR_REG_TELE_CONTROL_1,  (uint16_t)(0xFFFF & val));})
+             : modbusExec([&](){return modbus->presetSingleRegister(slaveAddress, ADDR_REG_TELE_CONTROL_1, (uint16_t)(0xFFFF & val));});
     if (result != ModbusRtuMaster::MB_OK) {
         qDebug()<<"Error setTeleControlPulsSlot reply: "<<modbus->getStatusString(result);
     }
     CALL_CB(cb, result == ModbusRtuMaster::MB_OK);
-}
-
-void Communication::setTeleControlValues(unsigned int valOnIn, unsigned int valOffIn)
-{
-    valOn = valOnIn;
-    valOff = valOffIn;
 }

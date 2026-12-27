@@ -46,6 +46,9 @@ DialogConnectionSettings::DialogConnectionSettings(UserSettingsList currentSetti
     connect(ui->leAddress, &QLineEdit::editingFinished, this, &DialogConnectionSettings::leAddressEditFinish);
     connect(ui->leAddress, &QLineEdit::textEdited, this, &DialogConnectionSettings::leAddressEdited);
 
+    connect(ui->leSilentInterval, &QLineEdit::textEdited, this, &DialogConnectionSettings::leSilentIntervalEdited);
+    connect(ui->leReplyTimeout, &QLineEdit::textEdited, this, &DialogConnectionSettings::leReplyTimeoutEdited);
+
     using ::operator|;
     setWindowFlags(Qt::CustomizeWindowHint | Qt::WindowTitleHint);
 
@@ -61,9 +64,8 @@ bool DialogConnectionSettings::eventFilter(QObject *watched, QEvent *event) {
         std::sort(ports.begin(), ports.end(),
                   [](const QString &a, const QString &b)
                   {
-                      return a.mid(3).toInt() < b.mid(3).toInt();
+                      return a.sliced(3).toInt() < b.sliced(3).toInt();
                   });
-
         ui->cbPort->addItems(ports);
     }
     return false;
@@ -79,8 +81,23 @@ void DialogConnectionSettings::leAddressEdited(const QString &text)
 {
     (void)text;
 
-    Mdio::verifyNumber(ui->leAddress, 1, 255);
+    Mdio::verifyNumber(ui->leAddress, 1, 247);
 }
+
+void DialogConnectionSettings::leSilentIntervalEdited(const QString &text) {
+    (void)text;
+
+    Mdio::verifyNumber(ui->leSilentInterval, SwDefSettings::getSilentIntervalMinPc().toInt(),
+                       SwDefSettings::getSilentIntervalMaxPc().toInt());
+}
+
+void DialogConnectionSettings::leReplyTimeoutEdited(const QString &text) {
+    (void)text;
+
+    Mdio::verifyNumber(ui->leReplyTimeout, SwDefSettings::getTimeoutReplyMinPc().toInt(),
+                       SwDefSettings::getTimeoutReplyMaxPc().toInt());
+}
+
 
 DialogConnectionSettings::~DialogConnectionSettings()
 {

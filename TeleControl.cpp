@@ -11,6 +11,7 @@
 const QSize TELECONTROL_PB_SIZE(60, 60);
 
 TeleControlItem::TeleControlItem(QWidget *parent, const Descriptor &descriptorIn) {
+    (void)parent;
     descriptor = descriptorIn;
     this->setLayout(new QVBoxLayout());
     this->layout()->setContentsMargins(0,0,0,0);
@@ -24,12 +25,6 @@ TeleControlItem::TeleControlItem(QWidget *parent, const Descriptor &descriptorIn
     contButton->setObjectName("contButton");
     connect(contButton, &QPushButton::clicked, this, &TeleControlItem::clickedSlot);
 }
-
-
-
-
-
-
 
 TeleControl::TeleControl(QWidget *parent, const Descriptor &descriptorIn)
     : QWidget(parent)

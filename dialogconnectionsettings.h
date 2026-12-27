@@ -43,6 +43,9 @@ private slots:
     void leAddressEditFinish();
     void leAddressEdited(const QString &text);
 
+    void leSilentIntervalEdited(const QString &text);
+    void leReplyTimeoutEdited(const QString &text);
+
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 

@@ -50,7 +50,7 @@ signals:
                       QString port, int baudRate,
                       SerialCommunication::SerialPortParity parity,
                       SerialCommunication::SerialPortStopBits stopBits,
-                      int readReplyTimeoute);
+                      int readReplyTimeoute, int silentInterval);
     void disconnectSlave();
     void readConfiguration(std::function<void(bool result, Communication::SlaveConfiguration settings)> cb,
                            int slaveAddress);
